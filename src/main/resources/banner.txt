@@ -1,0 +1,12 @@
+${AnsiColor.BRIGHT_YELLOW}
+ ████ █   █ ████    ████  █████   █   █ █████ █   █  ████ █████
+█     █   █ █   █   █   █ █       █   █   █   ██  █ █       █
+ ███  █   █ ████    █   █ ████    █   █   █   █ █ █ █       █
+    █ █   █ █       █   █ █        █ █    █   █  ██ █       █
+████   ███  █       ████  █████     █   █████ █   █  ████ █████
+${AnsiColor.BRIGHT_BLUE}
+      ▐█▌▐██▌▐█▌${AnsiColor.BRIGHT_CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${AnsiColor.BRIGHT_BLACK}
+   |=o=|      A long time ago, in a classroom far, far away...      |=o=|
+${AnsiColor.DEFAULT}
+   :: Spring Boot ${spring-boot.version} ::   May the Source be with you.

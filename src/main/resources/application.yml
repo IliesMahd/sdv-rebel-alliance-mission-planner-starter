@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: rebel-alliance-mission-planner-starter
+
+server:
+  port: 8080
