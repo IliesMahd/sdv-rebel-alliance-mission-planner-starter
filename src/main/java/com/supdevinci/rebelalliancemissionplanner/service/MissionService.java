@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepository;
@@ -47,6 +48,12 @@ public class MissionService {
         if (!vaisseau.peutEmbarquer(tailleEquipage)) {
             throw new EquipageTropNombreuxException(vaisseau, tailleEquipage);
         }
+
+        // R3 : le vaisseau n'est pas déjà engagé. Dépend de toutes les missions : seul le service peut le vérifier.
+        missionRepository.findByVaisseauId(vaisseau.id())
+                .ifPresent(missionEnCours -> {
+                    throw new VaisseauDejaEngageException(vaisseau, missionEnCours);
+                });
 
         return missionRepository.save(mission);
     }

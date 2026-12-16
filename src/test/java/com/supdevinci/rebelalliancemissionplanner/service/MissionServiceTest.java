@@ -2,6 +2,7 @@ package com.supdevinci.rebelalliancemissionplanner.service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepositoryInMemory;
 import com.supdevinci.rebelalliancemissionplanner.repository.PersonnageRepositoryInMemory;
@@ -160,6 +161,33 @@ class MissionServiceTest {
 
             assertEquals("Équipage trop nombreux pour le vaisseau X-wing (12) : 2 personnes pour 1 pilote et 0 passager(s)",
                     e.getMessage());
+        }
+    }
+
+    @Nested
+    class R3UnVaisseauParMission {
+
+        @Test
+        void unVaisseauDejaEngageEstRefusePourUneSecondeMission() {
+            // Given
+            Mission premiere = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+
+            // When
+            var e = assertThrows(VaisseauDejaEngageException.class,
+                    () -> service.creerMission("Livrer des plans", ALDERAAN, MILLENNIUM_FALCON, List.of(LANDO)));
+
+            // Then
+            assertEquals("Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Sauver Leia » (1)",
+                    e.getMessage());
+            assertEquals(List.of(premiere), service.listerMissions());
+        }
+
+        @Test
+        void deuxMissionsSurDesVaisseauxDifferentsSontAcceptees() {
+            service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+            service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
+
+            assertEquals(2, service.listerMissions().size());
         }
     }
 }
