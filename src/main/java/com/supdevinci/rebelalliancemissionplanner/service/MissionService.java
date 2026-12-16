@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
+import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepository;
@@ -40,6 +41,12 @@ public class MissionService {
         verifierPlaneteExiste(mission.planeteId());
         Vaisseau vaisseau = trouverVaisseau(mission.vaisseauId());
         verifierEquipageExiste(mission.equipageIds());
+
+        // R2 : l'équipage ne dépasse pas la capacité du vaisseau.
+        int tailleEquipage = mission.equipageIds().size();
+        if (!vaisseau.peutEmbarquer(tailleEquipage)) {
+            throw new EquipageTropNombreuxException(vaisseau, tailleEquipage);
+        }
 
         return missionRepository.save(mission);
     }

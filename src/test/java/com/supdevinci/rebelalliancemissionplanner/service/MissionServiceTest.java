@@ -1,6 +1,7 @@
 package com.supdevinci.rebelalliancemissionplanner.service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
+import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepositoryInMemory;
 import com.supdevinci.rebelalliancemissionplanner.repository.PersonnageRepositoryInMemory;
@@ -25,8 +26,13 @@ class MissionServiceTest {
     private static final int MILLENNIUM_FALCON = 10;
     private static final int X_WING = 12;
     private static final int LUKE = 1;
+    private static final int LEIA = 5;
+    private static final int BIGGS = 9;
     private static final int CHEWBACCA = 13;
     private static final int HAN = 14;
+    private static final int WEDGE = 18;
+    private static final int PORKINS = 19;
+    private static final int LANDO = 25;
 
     private MissionService service;
 
@@ -112,6 +118,48 @@ class MissionServiceTest {
 
             assertEquals("Personnage introuvable : aucun élément avec l'identifiant 77", e.getMessage());
             assertTrue(service.listerMissions().isEmpty());
+        }
+    }
+
+    @Nested
+    class R2CapaciteDuVaisseau {
+
+        @Test
+        void unEquipageDeCapacitePlusUnEstAccepte() {
+            // Millennium Falcon : 6 passagers + 1 pilote = 7 personnes
+            List<Integer> septPersonnes = List.of(LUKE, LEIA, BIGGS, CHEWBACCA, HAN, WEDGE, PORKINS);
+
+            Mission mission = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, septPersonnes);
+
+            assertEquals(septPersonnes, mission.equipageIds());
+        }
+
+        @Test
+        void unEquipageDeCapacitePlusDeuxEstRefuse() {
+            List<Integer> huitPersonnes = List.of(LUKE, LEIA, BIGGS, CHEWBACCA, HAN, WEDGE, PORKINS, LANDO);
+
+            var e = assertThrows(EquipageTropNombreuxException.class,
+                    () -> service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, huitPersonnes));
+
+            assertEquals("Équipage trop nombreux pour le vaisseau Millennium Falcon (10) : 8 personnes pour 1 pilote et 6 passager(s)",
+                    e.getMessage());
+            assertTrue(service.listerMissions().isEmpty());
+        }
+
+        @Test
+        void unXWingAccepteSonPiloteSeul() {
+            Mission mission = service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
+
+            assertEquals(List.of(LUKE), mission.equipageIds());
+        }
+
+        @Test
+        void unXWingRefuseUnPassager() {
+            var e = assertThrows(EquipageTropNombreuxException.class,
+                    () -> service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE, BIGGS)));
+
+            assertEquals("Équipage trop nombreux pour le vaisseau X-wing (12) : 2 personnes pour 1 pilote et 0 passager(s)",
+                    e.getMessage());
         }
     }
 }

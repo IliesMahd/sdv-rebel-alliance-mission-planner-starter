@@ -13,4 +13,13 @@ public record Vaisseau(int id, String nom, int capacitePassagers) {
             throw new IllegalArgumentException("Capacité négative pour le vaisseau " + nom + " : " + capacitePassagers);
         }
     }
+
+    // R2 : un pilote, qui ne prend pas de place passager, plus les passagers.
+    public int nombreMaxPersonnes() {
+        return capacitePassagers + 1;
+    }
+
+    public boolean peutEmbarquer(int nombrePersonnes) {
+        return nombrePersonnes <= nombreMaxPersonnes();
+    }
 }
