@@ -4,3 +4,11 @@ spring:
 
 server:
   port: 8080
+
+# Niveaux de log : INFO = jalons (mission créée), WARN = requête refusée, ERROR = bug.
+# Pour voir aussi le détail (DEBUG) de notre code sans toucher à ce fichier, variable d'environnement :
+#   LOGGING_LEVEL_COM_SUPDEVINCI_REBELALLIANCEMISSIONPLANNER=DEBUG
+logging:
+  level:
+    root: INFO
+    com.supdevinci.rebelalliancemissionplanner: INFO

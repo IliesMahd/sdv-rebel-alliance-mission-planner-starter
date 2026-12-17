@@ -32,6 +32,7 @@ import jakarta.servlet.http.HttpServletRequest;
 // Le seul endroit qui traduit les exceptions en réponses HTTP : les contrôleurs n'ont aucun try/catch.
 // Toutes les erreurs sortent au format ProblemDetail (RFC 9457). En héritant de ResponseEntityExceptionHandler,
 // les erreurs que Spring gère seul (URL inconnue, JSON illisible, mauvais verbe...) ont le même format.
+// C'est aussi le seul endroit qui journalise les erreurs : WARN pour une requête refusée (4xx), ERROR pour un bug (500).
 @RestControllerAdvice
 public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
@@ -65,7 +66,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     // le détail (message, cause, stack trace) part uniquement dans les logs.
     @ExceptionHandler(Exception.class)
     public ProblemDetail erreurInattendue(Exception e, HttpServletRequest requete) {
-        LOG.error("Erreur inattendue", e);
+        LOG.error("Erreur inattendue sur {} {}", requete.getMethod(), requete.getRequestURI(), e);
         return probleme(requete, HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne", "Une erreur inattendue est survenue");
     }
 
@@ -127,6 +128,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         if (reponse != null && reponse.getBody() instanceof ProblemDetail probleme
                 && requete instanceof ServletWebRequest requeteServlet) {
             probleme.setInstance(URI.create(requeteServlet.getRequest().getRequestURI()));
+            signalerRefus(requeteServlet.getRequest(), probleme);
         }
         return reponse;
     }
@@ -135,6 +137,16 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(status, detail);
         probleme.setTitle(titre);
         probleme.setInstance(URI.create(requete.getRequestURI()));
+        if (status.is4xxClientError()) {
+            signalerRefus(requete, probleme);
+        }
         return probleme;
+    }
+
+    // Une ligne par requête refusée : le code, la requête et la raison (avec les champs en cause s'il y en a).
+    private static void signalerRefus(HttpServletRequest requete, ProblemDetail probleme) {
+        Object erreurs = probleme.getProperties() == null ? null : probleme.getProperties().get("erreurs");
+        LOG.warn("Requête refusée ({}) {} {} : {}{}", probleme.getStatus(), requete.getMethod(), requete.getRequestURI(),
+                probleme.getDetail(), erreurs == null ? "" : " " + erreurs);
     }
 }

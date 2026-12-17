@@ -3,6 +3,8 @@ package com.supdevinci.rebelalliancemissionplanner.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
@@ -24,6 +26,8 @@ import com.supdevinci.rebelalliancemissionplanner.repository.VaisseauRepository;
 @Service
 public class MissionService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(MissionService.class);
+
     private final MissionRepository missionRepository;
     private final PlaneteRepository planeteRepository;
     private final VaisseauRepository vaisseauRepository;
@@ -40,6 +44,9 @@ public class MissionService {
     }
 
     public Mission creerMission(String nom, int planeteId, int vaisseauId, List<Integer> equipageIds) {
+        LOG.debug("Demande de création de la mission « {} » : planète {}, vaisseau {}, équipage {}",
+                nom, planeteId, vaisseauId, equipageIds);
+
         // Le record valide d'abord la mission elle-même (nom, équipage non vide).
         Mission mission = new Mission(null, nom, planeteId, vaisseauId, equipageIds);
 
@@ -58,7 +65,10 @@ public class MissionService {
                     throw new VaisseauDejaEngageException(vaisseau, missionEnCours);
                 });
 
-        return missionRepository.save(mission);
+        Mission creee = missionRepository.save(mission);
+        LOG.info("Mission {} « {} » créée : vaisseau {} ({}), {} membre(s) d'équipage",
+                creee.id(), creee.nom(), vaisseau.nom(), vaisseau.id(), tailleEquipage);
+        return creee;
     }
 
     // R1 : renvoie le vaisseau, dont R2 et R3 ont besoin ensuite.
