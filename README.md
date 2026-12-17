@@ -126,6 +126,21 @@ Content-Type: application/problem+json
 {"detail":"La requête contient des champs invalides","instance":"/v1/missions","status":400,"title":"Requête invalide","erreurs":{"equipageIds":"L'équipage doit contenir au moins un personnage","nom":"Le nom de la mission est obligatoire","vaisseauId":"L'identifiant du vaisseau est obligatoire"}}
 ```
 
+## Logs
+
+| Niveau | Quand | Exemple |
+|---|---|---|
+| `INFO` | une mission est créée | `Mission 1 « Sauver Leia » créée : vaisseau Millennium Falcon (10), 2 membre(s) d'équipage` |
+| `WARN` | une requête est refusée (4xx) | `Requête refusée (409) POST /v1/missions : Le vaisseau Millennium Falcon (10) est déjà engagé…` |
+| `ERROR` | erreur inattendue (500), avec la stack trace | `Erreur inattendue sur GET /v1/missions` |
+| `DEBUG` | détail d'une demande de création | `Demande de création de la mission « Sauver Leia » : planète 2, vaisseau 10, équipage [13, 14]` |
+
+Les erreurs sont journalisées à un seul endroit, le gestionnaire d'erreurs. Le niveau par défaut est `INFO` (`application.yml`) ; pour afficher le `DEBUG` de l'application sans modifier le code, définir la variable d'environnement (dans IntelliJ : *Run Configuration → Environment variables*) :
+
+```
+LOGGING_LEVEL_COM_SUPDEVINCI_REBELALLIANCEMISSIONPLANNER=DEBUG
+```
+
 ## Architecture
 
 Le code est organisé en couches ; les dépendances vont toujours `api → service → repository`.
