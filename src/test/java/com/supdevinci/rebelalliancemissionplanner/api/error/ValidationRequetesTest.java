@@ -1,15 +1,25 @@
 package com.supdevinci.rebelalliancemissionplanner.api.error;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import static org.hamcrest.Matchers.hasSize;
+import com.supdevinci.rebelalliancemissionplanner.api.controller.MissionController;
+import com.supdevinci.rebelalliancemissionplanner.service.MissionService;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -18,13 +28,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Problèmes de forme : la requête est refusée en 400 avant d'atteindre le service,
 // avec la liste des champs à corriger.
-@SpringBootTest
-@AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@WebMvcTest(MissionController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class ValidationRequetesTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private MissionService missionService;
 
     private ResultActions creer(String corps) throws Exception {
         return mockMvc.perform(post("/v1/missions").contentType(MediaType.APPLICATION_JSON).content(corps));
@@ -39,12 +51,15 @@ class ValidationRequetesTest {
     }
 
     @Test
-    void unNomVideEstRefuseAvecLeChampEnCause() throws Exception {
+    void unNomVideEstRefuseAvecLeChampEnCause(CapturedOutput sortie) throws Exception {
         estUneRequeteInvalide(creer("""
                 {"nom":"  ","planeteId":2,"vaisseauId":10,"equipageIds":[13]}"""))
                 .andExpect(jsonPath("$.detail").value("La requête contient des champs invalides"))
                 .andExpect(jsonPath("$.erreurs.nom").value("Le nom de la mission est obligatoire"))
                 .andExpect(jsonPath("$.erreurs.length()").value(1));
+
+        assertThat(sortie.getOut()).containsPattern("WARN .*Requête refusée \\(400\\) POST /v1/missions : "
+                + "La requête contient des champs invalides \\{nom=Le nom de la mission est obligatoire\\}");
     }
 
     @Test
@@ -79,16 +94,21 @@ class ValidationRequetesTest {
     }
 
     @Test
-    void uneRequeteInvalideNeCreeAucuneMission() throws Exception {
-        creer("{}");
+    void uneRequeteInvalideNAtteintPasLeService() throws Exception {
+        // Seul le nom est invalide : sans la validation, le contrôleur appellerait le service.
+        creer("""
+                {"nom":"","planeteId":2,"vaisseauId":10,"equipageIds":[13]}""");
 
-        mockMvc.perform(get("/v1/missions")).andExpect(jsonPath("$.missions", hasSize(0)));
+        // Ici l'appel est bien le comportement testé : la validation doit arrêter la requête avant le service.
+        verify(missionService, never()).creerMission(any(), anyInt(), anyInt(), any());
     }
 
     @Test
     void unIdentifiantDeMissionNulOuNegatifEstRefuse() throws Exception {
         estUneRequeteInvalide(mockMvc.perform(get("/v1/missions/0")))
                 .andExpect(jsonPath("$.erreurs.id").value("L'identifiant de la mission doit être un entier positif"));
+
+        verify(missionService, never()).consulterMission(anyLong());
     }
 
     @Test

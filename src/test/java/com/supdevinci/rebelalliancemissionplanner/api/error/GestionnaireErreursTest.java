@@ -1,41 +1,61 @@
 package com.supdevinci.rebelalliancemissionplanner.api.error;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.supdevinci.rebelalliancemissionplanner.api.controller.MissionController;
+import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
+import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
+import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
+import com.supdevinci.rebelalliancemissionplanner.model.Mission;
+import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 import com.supdevinci.rebelalliancemissionplanner.service.MissionService;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Chaque erreur sort au format ProblemDetail (RFC 9457), avec le code HTTP qui correspond à sa cause.
-@SpringBootTest
-@AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+// Chaque exception est traduite en ProblemDetail (RFC 9457) avec le code HTTP de sa cause, et journalisée une fois.
+// Le service mocké lève l'exception voulue (thenThrow) : on teste la traduction, pas les règles métier.
+@WebMvcTest(MissionController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class GestionnaireErreursTest {
+
+    private static final String MISSION_VALIDE = """
+            {"nom":"Sauver Leia","planeteId":2,"vaisseauId":10,"equipageIds":[13,14]}""";
 
     @Autowired
     private MockMvc mockMvc;
 
-    // Le vrai service, que l'on peut faire échouer à la demande pour simuler un bug (test du 500).
-    @MockitoSpyBean
+    @MockitoBean
     private MissionService missionService;
 
-    private ResultActions creer(String corps) throws Exception {
-        return mockMvc.perform(post("/v1/missions").contentType(MediaType.APPLICATION_JSON).content(corps));
+    private ResultActions creer() throws Exception {
+        return mockMvc.perform(post("/v1/missions").contentType(MediaType.APPLICATION_JSON).content(MISSION_VALIDE));
+    }
+
+    private void creationEchoueAvec(RuntimeException erreur) {
+        when(missionService.creerMission(anyString(), anyInt(), anyInt(), anyList())).thenThrow(erreur);
     }
 
     private static ResultActions estUnProbleme(ResultActions reponse, int status) throws Exception {
@@ -46,52 +66,63 @@ class GestionnaireErreursTest {
     }
 
     @Test
-    void uneMissionInconnueRenvoie404() throws Exception {
+    void uneMissionInconnueRenvoie404(CapturedOutput sortie) throws Exception {
+        when(missionService.consulterMission(99)).thenThrow(new ElementIntrouvableException("Mission", 99));
+
         estUnProbleme(mockMvc.perform(get("/v1/missions/99")), 404)
                 .andExpect(jsonPath("$.title").value("Élément introuvable"))
                 .andExpect(jsonPath("$.detail").value("Mission introuvable : aucun élément avec l'identifiant 99"))
                 .andExpect(jsonPath("$.instance").value("/v1/missions/99"));
+
+        assertThat(sortie.getOut()).containsPattern("WARN .*Requête refusée \\(404\\) GET /v1/missions/99 : Mission introuvable");
     }
 
     @Test
     void uneReferenceInconnueDansLaDemandeRenvoie422() throws Exception {
-        estUnProbleme(creer("""
-                {"nom":"Sauver Leia","planeteId":999,"vaisseauId":10,"equipageIds":[13]}"""), 422)
+        creationEchoueAvec(new ReferenceInconnueException("Planète", 999));
+
+        estUnProbleme(creer(), 422)
                 .andExpect(jsonPath("$.title").value("Référence inconnue"))
-                .andExpect(jsonPath("$.detail").value("La mission désigne un élément qui n'existe pas : Planète 999"));
+                .andExpect(jsonPath("$.detail").value("La mission désigne un élément qui n'existe pas : Planète 999"))
+                .andExpect(jsonPath("$.instance").value("/v1/missions"));
     }
 
     @Test
     void unEquipageTropNombreuxRenvoie422() throws Exception {
-        estUnProbleme(creer("""
-                {"nom":"Escorte","planeteId":3,"vaisseauId":12,"equipageIds":[1,9]}"""), 422)
+        creationEchoueAvec(new EquipageTropNombreuxException(new Vaisseau(12, "X-wing", 0), 2));
+
+        estUnProbleme(creer(), 422)
                 .andExpect(jsonPath("$.title").value("Équipage trop nombreux"))
                 .andExpect(jsonPath("$.detail").value(
                         "Équipage trop nombreux pour le vaisseau X-wing (12) : 2 personnes pour 1 pilote et 0 passager(s)"));
     }
 
     @Test
-    void unVaisseauDejaEngageRenvoie409() throws Exception {
-        creer("""
-                {"nom":"Sauver Leia","planeteId":2,"vaisseauId":10,"equipageIds":[13,14]}""")
-                .andExpect(status().isCreated());
+    void unVaisseauDejaEngageRenvoie409(CapturedOutput sortie) throws Exception {
+        creationEchoueAvec(new VaisseauDejaEngageException(new Vaisseau(10, "Millennium Falcon", 6),
+                new Mission(1L, "Évacuer Hoth", 4, 10, List.of(5))));
 
-        estUnProbleme(creer("""
-                {"nom":"Fuir Hoth","planeteId":4,"vaisseauId":10,"equipageIds":[5]}"""), 409)
+        estUnProbleme(creer(), 409)
                 .andExpect(jsonPath("$.title").value("Vaisseau déjà engagé"))
                 .andExpect(jsonPath("$.detail").value(
-                        "Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Sauver Leia » (1)"));
+                        "Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Évacuer Hoth » (1)"));
+
+        assertThat(sortie.getOut()).containsPattern("WARN .*Requête refusée \\(409\\) POST /v1/missions : Le vaisseau Millennium Falcon");
     }
 
     @Test
-    void uneErreurInattendueRenvoie500SansRienDivulguer() throws Exception {
-        doThrow(new IllegalStateException("connexion à la base secrète impossible"))
-                .when(missionService).consulterMissions();
+    void uneErreurInattendueRenvoie500SansRienDivulguer(CapturedOutput sortie) throws Exception {
+        when(missionService.consulterMissions()).thenThrow(new IllegalStateException("connexion à la base secrète impossible"));
 
         estUnProbleme(mockMvc.perform(get("/v1/missions")), 500)
                 .andExpect(jsonPath("$.title").value("Erreur interne"))
                 .andExpect(jsonPath("$.detail").value("Une erreur inattendue est survenue"))
                 .andExpect(content().string(not(containsString("secrète"))));
+
+        // Le client ne voit qu'un message neutre ; le détail et la cause sont dans les logs.
+        assertThat(sortie.getOut())
+                .containsPattern("ERROR .*Erreur inattendue sur GET /v1/missions")
+                .contains("java.lang.IllegalStateException: connexion à la base secrète impossible");
     }
 
     @Test

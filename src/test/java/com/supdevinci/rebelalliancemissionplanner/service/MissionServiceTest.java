@@ -16,9 +16,13 @@ import com.supdevinci.rebelalliancemissionplanner.repository.VaisseauRepositoryI
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -229,6 +233,28 @@ class MissionServiceTest {
             service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
 
             assertEquals(2, service.listerMissions().size());
+        }
+    }
+
+    @Nested
+    @ExtendWith(OutputCaptureExtension.class)
+    class Journalisation {
+
+        @Test
+        void uneMissionCreeeEstJournaliseeEnInfo(CapturedOutput sortie) {
+            service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+
+            assertThat(sortie.getOut()).containsPattern(
+                    "INFO .*Mission 1 « Sauver Leia » créée : vaisseau Millennium Falcon \\(10\\), 2 membre\\(s\\) d'équipage");
+        }
+
+        @Test
+        void uneMissionRefuseeNEstPasJournaliseeParLeService(CapturedOutput sortie) {
+            // Le refus est journalisé une seule fois, par le gestionnaire d'erreurs de l'API.
+            assertThrows(ReferenceInconnueException.class,
+                    () -> service.creerMission("Sauver Leia", 99, MILLENNIUM_FALCON, List.of(CHEWBACCA)));
+
+            assertThat(sortie.getOut()).doesNotContainPattern("(INFO|WARN|ERROR) .*Sauver Leia");
         }
     }
 }
