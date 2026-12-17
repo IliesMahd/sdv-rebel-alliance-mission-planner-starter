@@ -141,6 +141,20 @@ Les erreurs sont journalisées à un seul endroit, le gestionnaire d'erreurs. Le
 LOGGING_LEVEL_COM_SUPDEVINCI_REBELALLIANCEMISSIONPLANNER=DEBUG
 ```
 
+## Tests
+
+```bash
+mvn clean test
+```
+
+Les tests suivent la pyramide : beaucoup de tests rapides en bas, très peu de tests lents en haut.
+
+| Niveau | Outil | Ce qui est vérifié | Classes |
+|---|---|---|---|
+| Unitaire | JUnit seul | règles métier, invariants, stockage, JSON des DTO, messages d'erreur | `MissionTest`, `VaisseauTest`, `MissionServiceTest`, `CatalogueServiceTest`, `MissionRepositoryInMemoryTest`, `ExceptionsMetierTest`, `DtoTest` |
+| Tranche web | `@WebMvcTest` + MockMvc + `@MockitoBean` | URL, JSON, codes HTTP, erreurs et validation, avec un service simulé | `MissionControllerTest`, `CatalogueControllerTest`, `GestionnaireErreursTest`, `ValidationRequetesTest` |
+| Intégration | `@SpringBootTest` + MockMvc | l'assemblage de toutes les couches, la documentation OpenAPI | `MissionScenarioTest`, `OpenApiDocumentationTest` |
+
 ## Architecture
 
 Le code est organisé en couches ; les dépendances vont toujours `api → service → repository`.
