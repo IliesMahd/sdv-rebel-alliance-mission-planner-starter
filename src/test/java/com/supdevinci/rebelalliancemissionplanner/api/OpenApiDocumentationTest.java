@@ -25,7 +25,10 @@ class OpenApiDocumentationTest {
                 .andExpect(jsonPath("$.info.version").value("v1"))
                 .andExpect(jsonPath("$.paths['/v1/vaisseaux'].get").exists())
                 .andExpect(jsonPath("$.paths['/v1/planetes'].get").exists())
-                .andExpect(jsonPath("$.paths['/v1/personnages'].get").exists());
+                .andExpect(jsonPath("$.paths['/v1/personnages'].get").exists())
+                .andExpect(jsonPath("$.paths['/v1/missions'].get").exists())
+                .andExpect(jsonPath("$.paths['/v1/missions'].post").exists())
+                .andExpect(jsonPath("$.paths['/v1/missions/{id}'].get").exists());
     }
 
     @Test
