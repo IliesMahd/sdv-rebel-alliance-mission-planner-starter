@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 
-// Traduit HTTP ↔ métier, rien de plus : les règles R1, R2, R3 restent dans MissionService.
+// Traduit HTTP ↔ métier, rien de plus : les règles métier (R1 à R6) restent dans MissionService.
 @RestController
 @RequestMapping("/v1/missions")
 @Tag(name = "Missions", description = "Création et consultation des missions")
