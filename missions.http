@@ -21,7 +21,7 @@ Content-Type: application/json
 ### Consulter la mission créée
 GET http://localhost:8080/v1/missions/1
 
-### Lister les missions
+### Lister les missions (avec missionsEnCours et limiteMissionsEnCours)
 GET http://localhost:8080/v1/missions
 
 ### Erreur 409 : vaisseau déjà engagé (R3), à lancer après la création ci-dessus
@@ -72,3 +72,44 @@ GET http://localhost:8080/v1/missions/abc
 
 ### Erreur 404 : mission inexistante
 GET http://localhost:8080/v1/missions/99
+
+### Scénario R5 : terminer la mission 1 (libère le Millennium Falcon)
+POST http://localhost:8080/v1/missions/1/terminer
+
+### Erreur 409 : la mission 1 est déjà terminée (R5)
+POST http://localhost:8080/v1/missions/1/terminer
+
+### Scénario R5 : réengager le Millennium Falcon, libéré (201)
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{
+  "nom": "Fuir Hoth",
+  "planeteId": 4,
+  "vaisseauId": 10,
+  "equipageIds": [5]
+}
+
+### R6 : occuper les autres vaisseaux (X-wing, transport, Death Star)…
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{"nom": "Détruire l'Étoile Noire", "planeteId": 3, "vaisseauId": 12, "equipageIds": [1]}
+
+###
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{"nom": "Évacuer Hoth", "planeteId": 4, "vaisseauId": 17, "equipageIds": [18]}
+
+###
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{"nom": "Infiltrer l'Étoile Noire", "planeteId": 1, "vaisseauId": 9, "equipageIds": [9]}
+
+### Erreur 409 : limite de 4 missions en cours atteinte (R6), avec le champ "limite"
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{"nom": "Escorter le convoi", "planeteId": 2, "vaisseauId": 10, "equipageIds": [19]}

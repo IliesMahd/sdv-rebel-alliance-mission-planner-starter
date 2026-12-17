@@ -20,6 +20,14 @@ mvn clean test           # sous Windows : mvnw.cmd clean test
 
 L'application écoute sur `http://localhost:8080`.
 
+### Configuration
+
+| Propriété (`application.yml`) | Défaut | Rôle |
+|---|---|---|
+| `mission-planner.missions.limite-en-cours` | `4` | Nombre maximal de missions en cours, c'est-à-dire non terminées (R6) |
+
+Une propriété se surcharge sans recompiler par une variable d'environnement, par exemple `MISSION_PLANNER_MISSIONS_LIMITE_EN_COURS=6`.
+
 ## API REST
 
 Toutes les routes sont versionnées sous `/v1`. Les corps de requête et de réponse sont en JSON.
@@ -39,8 +47,11 @@ Le fichier [`missions.http`](missions.http) contient des requêtes prêtes à la
 | `GET` | `/v1/planetes` | Lister les planètes du catalogue | `200` |
 | `GET` | `/v1/personnages` | Lister les personnages du catalogue | `200` |
 | `POST` | `/v1/missions` | Créer une mission | `201` + en-tête `Location` |
-| `GET` | `/v1/missions` | Lister les missions | `200` |
-| `GET` | `/v1/missions/{id}` | Consulter une mission, avec les noms de la planète, du vaisseau et de l'équipage | `200` |
+| `GET` | `/v1/missions` | Lister les missions, avec le nombre de missions en cours et la limite autorisée | `200` |
+| `GET` | `/v1/missions/{id}` | Consulter une mission (statut, noms de la planète, du vaisseau et de l'équipage) | `200` |
+| `POST` | `/v1/missions/{id}/terminer` | Terminer une mission : action qui libère son vaisseau (R5) | `200` |
+
+Une mission créée est `PLANIFIEE` ; terminée, elle passe à `TERMINEE` et ne compte plus pour R3 ni pour R6.
 
 Les listes sont renvoyées dans un objet (`{"missions": [...]}`), et non en tableau JSON nu.
 
@@ -70,7 +81,7 @@ Location: http://localhost:8080/v1/missions/1
 ```
 
 ```json
-{"id":1,"nom":"Sauver Leia","planete":{"id":2,"nom":"Alderaan"},"vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},"equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}
+{"id":1,"nom":"Sauver Leia","statut":"PLANIFIEE","planete":{"id":2,"nom":"Alderaan"},"vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},"equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}
 ```
 
 **Consulter une mission**
@@ -88,8 +99,22 @@ curl http://localhost:8080/v1/missions
 ```
 
 ```json
-{"missions":[{"id":1,"nom":"Sauver Leia","planete":{"id":2,"nom":"Alderaan"},"vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},"equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}]}
+{"missions":[{"id":1,"nom":"Sauver Leia","statut":"PLANIFIEE","planete":{"id":2,"nom":"Alderaan"},"vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},"equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}],"missionsEnCours":1,"limiteMissionsEnCours":4}
 ```
+
+`missionsEnCours` et `limiteMissionsEnCours` avertissent l'appelant de la limite (R6) avant qu'il ne l'atteigne.
+
+**Terminer une mission puis réengager son vaisseau**
+
+```bash
+curl -X POST http://localhost:8080/v1/missions/1/terminer
+```
+
+```json
+{"id":1,"nom":"Sauver Leia","statut":"TERMINEE","planete":{"id":2,"nom":"Alderaan"},"vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},"equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}
+```
+
+Le Millennium Falcon est libéré : une nouvelle mission peut l'utiliser (`201`). Terminer une seconde fois la mission 1 renvoie `409`.
 
 ### Erreurs
 
@@ -106,7 +131,9 @@ Toutes les erreurs sont renvoyées au format standard **ProblemDetail** (RFC 945
 | Mission inexistante (`GET /v1/missions/99`) | `404` | `Élément introuvable` |
 | La mission désigne une planète, un vaisseau ou un personnage inexistant (R1) | `422` | `Référence inconnue` |
 | Équipage plus grand que la capacité du vaisseau (R2) | `422` | `Équipage trop nombreux` |
-| Vaisseau déjà engagé sur une autre mission (R3) | `409` | `Vaisseau déjà engagé` |
+| Vaisseau déjà engagé sur une autre mission non terminée (R3) | `409` | `Vaisseau déjà engagé` |
+| Mission déjà terminée (R5) | `409` | `Mission déjà terminée` |
+| Limite de missions en cours atteinte (R6) | `409` | `Limite de missions atteinte` (+ champ `limite`) |
 | Erreur inattendue | `500` | `Erreur interne` (message neutre, détail dans les logs) |
 
 **Exemple : requête invalide**
@@ -130,7 +157,7 @@ Content-Type: application/problem+json
 
 | Niveau | Quand | Exemple |
 |---|---|---|
-| `INFO` | une mission est créée | `Mission 1 « Sauver Leia » créée : vaisseau Millennium Falcon (10), 2 membre(s) d'équipage` |
+| `INFO` | une mission est créée ou terminée | `Mission 1 « Sauver Leia » créée : vaisseau Millennium Falcon (10), 2 membre(s) d'équipage` |
 | `WARN` | une requête est refusée (4xx) | `Requête refusée (409) POST /v1/missions : Le vaisseau Millennium Falcon (10) est déjà engagé…` |
 | `ERROR` | erreur inattendue (500), avec la stack trace | `Erreur inattendue sur GET /v1/missions` |
 | `DEBUG` | détail d'une demande de création | `Demande de création de la mission « Sauver Leia » : planète 2, vaisseau 10, équipage [13, 14]` |
@@ -161,13 +188,13 @@ Le code est organisé en couches ; les dépendances vont toujours `api → servi
 
 | Package | Rôle |
 |---|---|
-| `model` | Données métier (`record`) et leurs invariants : `Mission`, `Vaisseau`, `Planete`, `Personnage` |
+| `model` | Données métier (`record`) et leurs invariants : `Mission` (et son `StatutMission`), `Vaisseau`, `Planete`, `Personnage` |
 | `exception` | Exceptions métier, toutes filles de `MissionPlannerException` |
 | `repository` | Contrats de stockage et implémentations en mémoire (catalogue en dur, missions) |
-| `service` | Règles métier : `MissionService` (R1, R2, R3), `CatalogueService` |
+| `service` | Règles métier : `MissionService` (R1, R2, R3, R5, R6), `CatalogueService` |
 | `api.controller` | Contrôleurs REST : traduction HTTP ↔ métier, sans règle métier |
 | `api.dto.request` / `api.dto.response` | Objets JSON reçus et renvoyés par l'API, distincts du modèle ; contraintes de validation sur les requêtes |
 | `api.error` | Gestionnaire d'erreurs centralisé (`@RestControllerAdvice`) : exceptions → codes HTTP et `ProblemDetail` |
-| `config` | Configuration (documentation OpenAPI) |
+| `config` | Configuration (documentation OpenAPI) ; les valeurs métier sont dans `application.yml` |
 
 Les choix de conception sont expliqués dans [`NOTES.md`](NOTES.md).
