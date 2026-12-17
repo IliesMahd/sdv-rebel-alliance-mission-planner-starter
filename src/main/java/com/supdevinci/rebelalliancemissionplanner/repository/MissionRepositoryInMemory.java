@@ -38,12 +38,18 @@ public class MissionRepositoryInMemory implements MissionRepository {
     }
 
     @Override
-    public Optional<Mission> findByVaisseauId(int vaisseauId) {
-        for (Mission mission : missions.values()) {
-            if (mission.vaisseauId() == vaisseauId) {
-                return Optional.of(mission);
-            }
+    public Mission update(Mission mission) {
+        if (mission.id() == null || !missions.containsKey(mission.id())) {
+            throw new IllegalArgumentException("La mission « " + mission.nom() + " » n'est pas enregistrée (" + mission.id() + ")");
         }
-        return Optional.empty();
+        missions.put(mission.id(), mission);
+        return mission;
+    }
+
+    @Override
+    public List<Mission> findByVaisseauId(int vaisseauId) {
+        return missions.values().stream()
+                .filter(mission -> mission.vaisseauId() == vaisseauId)
+                .toList();
     }
 }

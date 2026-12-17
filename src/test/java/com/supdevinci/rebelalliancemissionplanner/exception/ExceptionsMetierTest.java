@@ -47,6 +47,13 @@ class ExceptionsMetierTest {
     }
 
     @Test
+    void missionDejaTermineeIndiqueLaMission() {
+        var e = new MissionDejaTermineeException(new Mission(3L, "Sauver Leia", 2, 10, List.of(13)));
+
+        assertEquals("La mission « Sauver Leia » (3) est déjà terminée", e.getMessage());
+    }
+
+    @Test
     void toutesLesErreursMetierPartagentLeMemeAncetre() {
         var missionEnCours = new Mission(3L, "Sauver Leia", 2, 10, List.of(13));
 
@@ -54,7 +61,8 @@ class ExceptionsMetierTest {
                 new ElementIntrouvableException("Mission", 42),
                 new ReferenceInconnueException("Vaisseau", 999),
                 new EquipageTropNombreuxException(xWing, 2),
-                new VaisseauDejaEngageException(faucon, missionEnCours));
+                new VaisseauDejaEngageException(faucon, missionEnCours),
+                new MissionDejaTermineeException(missionEnCours));
 
         erreurs.forEach(e -> assertInstanceOf(MissionPlannerException.class, e));
     }

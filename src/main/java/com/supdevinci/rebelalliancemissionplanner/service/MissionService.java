@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
@@ -59,8 +60,11 @@ public class MissionService {
             throw new EquipageTropNombreuxException(vaisseau, tailleEquipage);
         }
 
-        // R3 : le vaisseau n'est pas déjà engagé. Dépend de toutes les missions : seul le service peut le vérifier.
-        missionRepository.findByVaisseauId(vaisseau.id())
+        // R3 : le vaisseau n'est pas déjà engagé sur une mission active (R5 : une mission terminée le libère).
+        // Dépend de toutes les missions : seul le service peut le vérifier.
+        missionRepository.findByVaisseauId(vaisseau.id()).stream()
+                .filter(Mission::estActive)
+                .findFirst()
                 .ifPresent(missionEnCours -> {
                     throw new VaisseauDejaEngageException(vaisseau, missionEnCours);
                 });
@@ -84,6 +88,17 @@ public class MissionService {
             }
         }
         return vaisseau;
+    }
+
+    // R5 : terminer est une action, pas une modification libre du statut. La mission terminée libère son vaisseau.
+    public Mission terminerMission(long id) {
+        Mission mission = trouverMission(id);
+        if (!mission.estActive()) {
+            throw new MissionDejaTermineeException(mission);
+        }
+        Mission terminee = missionRepository.update(mission.terminer());
+        LOG.info("Mission {} « {} » terminée : vaisseau {} libéré", terminee.id(), terminee.nom(), terminee.vaisseauId());
+        return terminee;
     }
 
     public Mission trouverMission(long id) {

@@ -1,6 +1,7 @@
 package com.supdevinci.rebelalliancemissionplanner.repository;
 
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
+import com.supdevinci.rebelalliancemissionplanner.model.StatutMission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -84,12 +85,14 @@ class MissionRepositoryInMemoryTest {
         assertEquals(1, repository.findAll().size());
     }
 
+    // R5 : un vaisseau peut avoir plusieurs missions (les terminées l'ont libéré) ; le service choisit les actives.
     @Test
-    void findByVaisseauIdRetrouveLaMissionDuVaisseau() {
-        repository.save(nouvelleMission("Sauver Leia", 10));
-        Mission avecXWing = repository.save(nouvelleMission("Détruire l'Étoile Noire", 12));
+    void findByVaisseauIdRetrouveToutesLesMissionsDuVaisseau() {
+        Mission premiere = repository.save(nouvelleMission("Sauver Leia", 10));
+        repository.save(nouvelleMission("Détruire l'Étoile Noire", 12));
+        Mission seconde = repository.save(nouvelleMission("Fuir Hoth", 10));
 
-        assertEquals(Optional.of(avecXWing), repository.findByVaisseauId(12));
+        assertEquals(List.of(premiere, seconde), repository.findByVaisseauId(10));
     }
 
     @Test
@@ -97,5 +100,24 @@ class MissionRepositoryInMemoryTest {
         repository.save(nouvelleMission("Sauver Leia", 10));
 
         assertTrue(repository.findByVaisseauId(17).isEmpty());
+    }
+
+    @Test
+    void updateRemplaceLaMissionEnregistree() {
+        Mission enregistree = repository.save(nouvelleMission("Sauver Leia", 10));
+
+        Mission terminee = repository.update(enregistree.terminer());
+
+        assertEquals(Optional.of(terminee), repository.findById(enregistree.id()));
+        assertEquals(StatutMission.TERMINEE, repository.findById(enregistree.id()).orElseThrow().statut());
+        assertEquals(1, repository.findAll().size());
+    }
+
+    @Test
+    void updateRefuseUneMissionJamaisEnregistree() {
+        assertThrows(IllegalArgumentException.class, () -> repository.update(nouvelleMission("Sauver Leia", 10)));
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.update(new Mission(42L, "Inconnue", 2, 10, List.of(13))));
+        assertTrue(repository.findAll().isEmpty());
     }
 }

@@ -15,6 +15,9 @@ public interface MissionRepository {
 
     List<Mission> findAll();
 
-    // La mission sur laquelle ce vaisseau est engagé, s'il y en a une.
-    Optional<Mission> findByVaisseauId(int vaisseauId);
+    // Enregistre la nouvelle version d'une mission déjà enregistrée (par exemple terminée).
+    Mission update(Mission mission);
+
+    // Toutes les missions de ce vaisseau, terminées comprises, dans l'ordre de création.
+    List<Mission> findByVaisseauId(int vaisseauId);
 }

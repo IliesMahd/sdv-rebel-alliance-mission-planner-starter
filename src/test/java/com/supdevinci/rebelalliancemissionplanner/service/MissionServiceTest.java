@@ -2,12 +2,14 @@ package com.supdevinci.rebelalliancemissionplanner.service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
 import com.supdevinci.rebelalliancemissionplanner.model.Personnage;
 import com.supdevinci.rebelalliancemissionplanner.model.Planete;
+import com.supdevinci.rebelalliancemissionplanner.model.StatutMission;
 import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepositoryInMemory;
 import com.supdevinci.rebelalliancemissionplanner.repository.PersonnageRepositoryInMemory;
@@ -233,6 +235,60 @@ class MissionServiceTest {
             service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
 
             assertEquals(2, service.listerMissions().size());
+        }
+    }
+
+    @Nested
+    class R5TerminerUneMission {
+
+        @Test
+        void terminerUneMissionLaPasseAuStatutTermineeEtLEnregistre() {
+            Mission creee = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+
+            Mission terminee = service.terminerMission(creee.id());
+
+            assertEquals(StatutMission.TERMINEE, terminee.statut());
+            assertEquals(terminee, service.trouverMission(creee.id()));
+        }
+
+        @Test
+        void uneMissionDejaTermineeNePeutPasEtreTermineeUneSecondeFois() {
+            Mission creee = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+            service.terminerMission(creee.id());
+
+            var e = assertThrows(MissionDejaTermineeException.class, () -> service.terminerMission(creee.id()));
+
+            assertEquals("La mission « Sauver Leia » (1) est déjà terminée", e.getMessage());
+        }
+
+        @Test
+        void terminerUneMissionInconnueEstRefuse() {
+            assertThrows(ElementIntrouvableException.class, () -> service.terminerMission(42));
+        }
+
+        @Test
+        void uneMissionTermineeLibereSonVaisseau() {
+            Mission premiere = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+            service.terminerMission(premiere.id());
+
+            Mission seconde = service.creerMission("Livrer des plans", ALDERAAN, MILLENNIUM_FALCON, List.of(LANDO));
+
+            assertEquals(2L, seconde.id());
+            assertEquals(StatutMission.PLANIFIEE, seconde.statut());
+        }
+
+        @Test
+        void unVaisseauResteEngageTantQueSaMissionActiveNEstPasTerminee() {
+            // Le vaisseau a une mission terminée ET une mission active : c'est l'active qui bloque.
+            Mission premiere = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA));
+            service.terminerMission(premiere.id());
+            service.creerMission("Livrer des plans", ALDERAAN, MILLENNIUM_FALCON, List.of(LANDO));
+
+            var e = assertThrows(VaisseauDejaEngageException.class,
+                    () -> service.creerMission("Fuir Hoth", ALDERAAN, MILLENNIUM_FALCON, List.of(HAN)));
+
+            assertEquals("Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Livrer des plans » (2)",
+                    e.getMessage());
         }
     }
 
