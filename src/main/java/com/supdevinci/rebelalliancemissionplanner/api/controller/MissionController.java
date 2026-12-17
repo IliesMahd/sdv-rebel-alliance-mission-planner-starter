@@ -19,6 +19,8 @@ import com.supdevinci.rebelalliancemissionplanner.service.MissionService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 
 // Traduit HTTP ↔ métier, rien de plus : les règles R1, R2, R3 restent dans MissionService.
 @RestController
@@ -35,7 +37,7 @@ public class MissionController {
     @PostMapping
     @Operation(summary = "Créer une mission",
             description = "Renvoie 201 avec l'adresse de la nouvelle mission dans l'en-tête Location.")
-    public ResponseEntity<MissionResponse> creerMission(@RequestBody CreationMissionRequest requete) {
+    public ResponseEntity<MissionResponse> creerMission(@Valid @RequestBody CreationMissionRequest requete) {
         Mission creee = missionService.creerMission(
                 requete.nom(), requete.planeteId(), requete.vaisseauId(), requete.equipageIds());
 
@@ -49,7 +51,8 @@ public class MissionController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Consulter une mission", description = "Avec les noms de la planète, du vaisseau et de l'équipage.")
-    public MissionResponse consulterMission(@PathVariable long id) {
+    public MissionResponse consulterMission(
+            @PathVariable @Positive(message = "L'identifiant de la mission doit être un entier positif") long id) {
         return MissionResponse.depuis(missionService.consulterMission(id));
     }
 
