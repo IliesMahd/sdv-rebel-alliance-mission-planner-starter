@@ -1,6 +1,7 @@
 package com.supdevinci.rebelalliancemissionplanner.api.dto;
 
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
+import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
 import com.supdevinci.rebelalliancemissionplanner.model.Personnage;
 import com.supdevinci.rebelalliancemissionplanner.model.Planete;
 import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
@@ -24,7 +25,7 @@ class DtoTest {
 
     @Test
     void uneMissionEstPresenteeAvecLesNomsDuCatalogue() {
-        MissionResponse response = MissionResponse.depuis(mission, alderaan, faucon, List.of(chewbacca, han));
+        MissionResponse response = MissionResponse.depuis(new MissionDetaillee(mission, alderaan, faucon, List.of(chewbacca, han)));
 
         assertEquals(new MissionResponse(1L, "Sauver Leia",
                         new PlaneteResponse(2, "Alderaan"),
@@ -35,7 +36,7 @@ class DtoTest {
 
     @Test
     void leJsonDUneMissionContientLesNomsEtPasSeulementLesIdentifiants() {
-        MissionResponse response = MissionResponse.depuis(mission, alderaan, faucon, List.of(chewbacca, han));
+        MissionResponse response = MissionResponse.depuis(new MissionDetaillee(mission, alderaan, faucon, List.of(chewbacca, han)));
 
         assertEquals("""
                 {"id":1,"nom":"Sauver Leia",\

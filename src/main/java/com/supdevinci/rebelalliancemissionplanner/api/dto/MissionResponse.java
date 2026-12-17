@@ -2,10 +2,7 @@ package com.supdevinci.rebelalliancemissionplanner.api.dto;
 
 import java.util.List;
 
-import com.supdevinci.rebelalliancemissionplanner.model.Mission;
-import com.supdevinci.rebelalliancemissionplanner.model.Personnage;
-import com.supdevinci.rebelalliancemissionplanner.model.Planete;
-import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
+import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
 
 // Une mission telle que l'API la présente : avec les noms, et pas seulement les identifiants du catalogue.
 public record MissionResponse(long id,
@@ -14,12 +11,12 @@ public record MissionResponse(long id,
                               VaisseauResponse vaisseau,
                               List<PersonnageResponse> equipage) {
 
-    public static MissionResponse depuis(Mission mission, Planete planete, Vaisseau vaisseau, List<Personnage> equipage) {
+    public static MissionResponse depuis(MissionDetaillee detail) {
         return new MissionResponse(
-                mission.id(),
-                mission.nom(),
-                PlaneteResponse.depuis(planete),
-                VaisseauResponse.depuis(vaisseau),
-                equipage.stream().map(PersonnageResponse::depuis).toList());
+                detail.mission().id(),
+                detail.mission().nom(),
+                PlaneteResponse.depuis(detail.planete()),
+                VaisseauResponse.depuis(detail.vaisseau()),
+                detail.equipage().stream().map(PersonnageResponse::depuis).toList());
     }
 }

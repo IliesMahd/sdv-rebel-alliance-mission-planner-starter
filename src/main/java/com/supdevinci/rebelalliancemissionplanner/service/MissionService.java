@@ -1,5 +1,6 @@
 package com.supdevinci.rebelalliancemissionplanner.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -8,6 +9,9 @@ import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableEx
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
+import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
+import com.supdevinci.rebelalliancemissionplanner.model.Personnage;
+import com.supdevinci.rebelalliancemissionplanner.model.Planete;
 import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepository;
 import com.supdevinci.rebelalliancemissionplanner.repository.PersonnageRepository;
@@ -39,9 +43,9 @@ public class MissionService {
         Mission mission = new Mission(null, nom, planeteId, vaisseauId, equipageIds);
 
         // R1 : tout ce que la mission désigne doit exister dans le catalogue.
-        verifierPlaneteExiste(mission.planeteId());
+        trouverPlanete(mission.planeteId());
         Vaisseau vaisseau = trouverVaisseau(mission.vaisseauId());
-        verifierEquipageExiste(mission.equipageIds());
+        trouverEquipage(mission.equipageIds());
 
         // R2 : l'équipage ne dépasse pas la capacité du vaisseau.
         int tailleEquipage = mission.equipageIds().size();
@@ -67,10 +71,26 @@ public class MissionService {
         return missionRepository.findAll();
     }
 
-    private void verifierPlaneteExiste(int planeteId) {
-        if (planeteRepository.findById(planeteId).isEmpty()) {
-            throw new ElementIntrouvableException("Planète", planeteId);
-        }
+    // La mission avec la planète, le vaisseau et les personnages qu'elle désigne (pour afficher leurs noms).
+    public MissionDetaillee detailler(Mission mission) {
+        return new MissionDetaillee(
+                mission,
+                trouverPlanete(mission.planeteId()),
+                trouverVaisseau(mission.vaisseauId()),
+                trouverEquipage(mission.equipageIds()));
+    }
+
+    public MissionDetaillee consulterMission(long id) {
+        return detailler(trouverMission(id));
+    }
+
+    public List<MissionDetaillee> consulterMissions() {
+        return listerMissions().stream().map(this::detailler).toList();
+    }
+
+    private Planete trouverPlanete(int planeteId) {
+        return planeteRepository.findById(planeteId)
+                .orElseThrow(() -> new ElementIntrouvableException("Planète", planeteId));
     }
 
     private Vaisseau trouverVaisseau(int vaisseauId) {
@@ -78,11 +98,12 @@ public class MissionService {
                 .orElseThrow(() -> new ElementIntrouvableException("Vaisseau", vaisseauId));
     }
 
-    private void verifierEquipageExiste(List<Integer> equipageIds) {
+    private List<Personnage> trouverEquipage(List<Integer> equipageIds) {
+        List<Personnage> equipage = new ArrayList<>();
         for (int personnageId : equipageIds) {
-            if (personnageRepository.findById(personnageId).isEmpty()) {
-                throw new ElementIntrouvableException("Personnage", personnageId);
-            }
+            equipage.add(personnageRepository.findById(personnageId)
+                    .orElseThrow(() -> new ElementIntrouvableException("Personnage", personnageId)));
         }
+        return equipage;
     }
 }

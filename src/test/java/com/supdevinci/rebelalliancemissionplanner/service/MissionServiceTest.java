@@ -4,6 +4,10 @@ import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableEx
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
+import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
+import com.supdevinci.rebelalliancemissionplanner.model.Personnage;
+import com.supdevinci.rebelalliancemissionplanner.model.Planete;
+import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 import com.supdevinci.rebelalliancemissionplanner.repository.MissionRepositoryInMemory;
 import com.supdevinci.rebelalliancemissionplanner.repository.PersonnageRepositoryInMemory;
 import com.supdevinci.rebelalliancemissionplanner.repository.PlaneteRepositoryInMemory;
@@ -88,6 +92,42 @@ class MissionServiceTest {
             var e = assertThrows(ElementIntrouvableException.class, () -> service.trouverMission(42));
 
             assertEquals("Mission introuvable : aucun élément avec l'identifiant 42", e.getMessage());
+        }
+    }
+
+    @Nested
+    class ConsultationAvecLesNoms {
+
+        @Test
+        void consulterUneMissionFournitLesElementsDuCatalogue() {
+            // Given
+            Mission creee = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+
+            // When
+            MissionDetaillee detail = service.consulterMission(creee.id());
+
+            // Then
+            assertEquals(new MissionDetaillee(creee,
+                            new Planete(ALDERAAN, "Alderaan"),
+                            new Vaisseau(MILLENNIUM_FALCON, "Millennium Falcon", 6),
+                            List.of(new Personnage(CHEWBACCA, "Chewbacca"), new Personnage(HAN, "Han Solo"))),
+                    detail);
+        }
+
+        @Test
+        void consulterLesMissionsLesDetailleToutesDansLOrdre() {
+            Mission premiere = service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA));
+            Mission seconde = service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
+
+            List<MissionDetaillee> details = service.consulterMissions();
+
+            assertEquals(List.of(premiere, seconde), details.stream().map(MissionDetaillee::mission).toList());
+            assertEquals("X-wing", details.get(1).vaisseau().nom());
+        }
+
+        @Test
+        void consulterUneMissionInconnueEstRefuse() {
+            assertThrows(ElementIntrouvableException.class, () -> service.consulterMission(42));
         }
     }
 
