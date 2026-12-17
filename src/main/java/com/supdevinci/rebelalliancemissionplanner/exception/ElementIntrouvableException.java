@@ -1,6 +1,6 @@
 package com.supdevinci.rebelalliancemissionplanner.exception;
 
-// R1 : un élément désigné par son identifiant n'existe pas (catalogue ou missions).
+// L'élément demandé n'existe pas (par exemple GET /v1/missions/99).
 public class ElementIntrouvableException extends MissionPlannerException {
 
     public ElementIntrouvableException(String typeElement, long id) {

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
@@ -43,9 +44,7 @@ public class MissionService {
         Mission mission = new Mission(null, nom, planeteId, vaisseauId, equipageIds);
 
         // R1 : tout ce que la mission désigne doit exister dans le catalogue.
-        trouverPlanete(mission.planeteId());
-        Vaisseau vaisseau = trouverVaisseau(mission.vaisseauId());
-        trouverEquipage(mission.equipageIds());
+        Vaisseau vaisseau = verifierReferences(mission);
 
         // R2 : l'équipage ne dépasse pas la capacité du vaisseau.
         int tailleEquipage = mission.equipageIds().size();
@@ -60,6 +59,21 @@ public class MissionService {
                 });
 
         return missionRepository.save(mission);
+    }
+
+    // R1 : renvoie le vaisseau, dont R2 et R3 ont besoin ensuite.
+    private Vaisseau verifierReferences(Mission mission) {
+        if (planeteRepository.findById(mission.planeteId()).isEmpty()) {
+            throw new ReferenceInconnueException("Planète", mission.planeteId());
+        }
+        Vaisseau vaisseau = vaisseauRepository.findById(mission.vaisseauId())
+                .orElseThrow(() -> new ReferenceInconnueException("Vaisseau", mission.vaisseauId()));
+        for (int personnageId : mission.equipageIds()) {
+            if (personnageRepository.findById(personnageId).isEmpty()) {
+                throw new ReferenceInconnueException("Personnage", personnageId);
+            }
+        }
+        return vaisseau;
     }
 
     public Mission trouverMission(long id) {

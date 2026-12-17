@@ -22,6 +22,13 @@ class ExceptionsMetierTest {
     }
 
     @Test
+    void referenceInconnueIndiqueLeTypeEtLIdentifiant() {
+        var e = new ReferenceInconnueException("Vaisseau", 999);
+
+        assertEquals("La mission désigne un élément qui n'existe pas : Vaisseau 999", e.getMessage());
+    }
+
+    @Test
     void equipageTropNombreuxIndiqueLeVaisseauEtLesValeurs() {
         var e = new EquipageTropNombreuxException(xWing, 2);
 
@@ -44,7 +51,8 @@ class ExceptionsMetierTest {
         var missionEnCours = new Mission(3L, "Sauver Leia", 2, 10, List.of(13));
 
         List<RuntimeException> erreurs = List.of(
-                new ElementIntrouvableException("Vaisseau", 999),
+                new ElementIntrouvableException("Mission", 42),
+                new ReferenceInconnueException("Vaisseau", 999),
                 new EquipageTropNombreuxException(xWing, 2),
                 new VaisseauDejaEngageException(faucon, missionEnCours));
 

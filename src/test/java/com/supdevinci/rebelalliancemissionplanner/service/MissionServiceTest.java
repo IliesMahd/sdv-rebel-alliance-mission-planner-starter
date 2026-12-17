@@ -2,6 +2,7 @@ package com.supdevinci.rebelalliancemissionplanner.service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.model.MissionDetaillee;
@@ -136,28 +137,28 @@ class MissionServiceTest {
 
         @Test
         void unePlaneteInconnueEstRefusee() {
-            var e = assertThrows(ElementIntrouvableException.class,
+            var e = assertThrows(ReferenceInconnueException.class,
                     () -> service.creerMission("Sauver Leia", 99, MILLENNIUM_FALCON, List.of(CHEWBACCA)));
 
-            assertEquals("Planète introuvable : aucun élément avec l'identifiant 99", e.getMessage());
+            assertEquals("La mission désigne un élément qui n'existe pas : Planète 99", e.getMessage());
             assertTrue(service.listerMissions().isEmpty());
         }
 
         @Test
         void unVaisseauInconnuEstRefuse() {
-            var e = assertThrows(ElementIntrouvableException.class,
+            var e = assertThrows(ReferenceInconnueException.class,
                     () -> service.creerMission("Sauver Leia", ALDERAAN, 999, List.of(CHEWBACCA)));
 
-            assertEquals("Vaisseau introuvable : aucun élément avec l'identifiant 999", e.getMessage());
+            assertEquals("La mission désigne un élément qui n'existe pas : Vaisseau 999", e.getMessage());
             assertTrue(service.listerMissions().isEmpty());
         }
 
         @Test
         void unPersonnageInconnuDansLEquipageEstRefuse() {
-            var e = assertThrows(ElementIntrouvableException.class,
+            var e = assertThrows(ReferenceInconnueException.class,
                     () -> service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, 77, HAN)));
 
-            assertEquals("Personnage introuvable : aucun élément avec l'identifiant 77", e.getMessage());
+            assertEquals("La mission désigne un élément qui n'existe pas : Personnage 77", e.getMessage());
             assertTrue(service.listerMissions().isEmpty());
         }
     }
