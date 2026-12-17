@@ -2,6 +2,7 @@ package com.supdevinci.rebelalliancemissionplanner.service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.LimiteMissionsEnCoursException;
 import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
@@ -31,12 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Tests unitaires : pas de Spring, le service reçoit ses dépendances par un simple new.
 // Catalogue du starter utilisé : planètes 1 à 4 ; vaisseaux 10 (Millennium Falcon, 6 passagers),
-// 12 (X-wing, 0 passager), 17 (Rebel transport, 90 passagers) ; personnages 1, 5, 9, 13, 14, 18, 19, 25, 31.
+// 12 (X-wing, 0 passager), 17 (Rebel transport, 90 passagers), 9 (Death Star) ; personnages 1, 5, 9, 13, 14, 18, 19, 25, 31.
 class MissionServiceTest {
 
     private static final int ALDERAAN = 2;
     private static final int MILLENNIUM_FALCON = 10;
     private static final int X_WING = 12;
+    private static final int REBEL_TRANSPORT = 17;
+    private static final int DEATH_STAR = 9;
     private static final int LUKE = 1;
     private static final int LEIA = 5;
     private static final int BIGGS = 9;
@@ -45,16 +48,22 @@ class MissionServiceTest {
     private static final int WEDGE = 18;
     private static final int PORKINS = 19;
     private static final int LANDO = 25;
+    private static final int LIMITE_MISSIONS_EN_COURS = 4;
 
     private MissionService service;
 
     @BeforeEach
     void preparer() {
-        service = new MissionService(
+        service = serviceAvecLimite(LIMITE_MISSIONS_EN_COURS);
+    }
+
+    private static MissionService serviceAvecLimite(int limiteMissionsEnCours) {
+        return new MissionService(
                 new MissionRepositoryInMemory(),
                 new PlaneteRepositoryInMemory(),
                 new VaisseauRepositoryInMemory(),
-                new PersonnageRepositoryInMemory());
+                new PersonnageRepositoryInMemory(),
+                limiteMissionsEnCours);
     }
 
     @Nested
@@ -289,6 +298,68 @@ class MissionServiceTest {
 
             assertEquals("Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Livrer des plans » (2)",
                     e.getMessage());
+        }
+    }
+
+    @Nested
+    class R6LimiteDesMissionsEnCours {
+
+        // Le catalogue n'a que 4 vaisseaux : on occupe les 4 pour atteindre la limite.
+        private void creerQuatreMissions() {
+            service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA, HAN));
+            service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
+            service.creerMission("Évacuer Hoth", ALDERAAN, REBEL_TRANSPORT, List.of(LEIA));
+            service.creerMission("Infiltrer l'Étoile Noire", ALDERAAN, DEATH_STAR, List.of(BIGGS));
+        }
+
+        @Test
+        void laMissionDeTropEstRefuseeEnIndiquantLaLimite() {
+            creerQuatreMissions();
+
+            var e = assertThrows(LimiteMissionsEnCoursException.class,
+                    () -> service.creerMission("Escorter le convoi", ALDERAAN, MILLENNIUM_FALCON, List.of(WEDGE)));
+
+            assertEquals(4, e.limite());
+            assertEquals("Limite atteinte : l'Alliance ne peut pas mener plus de 4 missions en cours à la fois",
+                    e.getMessage());
+            assertEquals(4, service.listerMissions().size());
+        }
+
+        @Test
+        void uneMissionTermineeNeComptePlusDansLaLimite() {
+            creerQuatreMissions();
+            service.terminerMission(1);
+
+            Mission cinquieme = service.creerMission("Escorter le convoi", ALDERAAN, MILLENNIUM_FALCON, List.of(WEDGE));
+
+            assertEquals(5L, cinquieme.id());
+            assertEquals(4, service.compterMissionsEnCours());
+        }
+
+        @Test
+        void compterLesMissionsEnCoursIgnoreLesMissionsTerminees() {
+            service.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA));
+            service.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE));
+            service.terminerMission(1);
+
+            assertEquals(1, service.compterMissionsEnCours());
+        }
+
+        @Test
+        void laLimiteEstCelleRecueALaConstruction() {
+            MissionService limiteAUne = serviceAvecLimite(1);
+            limiteAUne.creerMission("Sauver Leia", ALDERAAN, MILLENNIUM_FALCON, List.of(CHEWBACCA));
+
+            assertEquals(1, limiteAUne.limiteMissionsEnCours());
+            assertThrows(LimiteMissionsEnCoursException.class,
+                    () -> limiteAUne.creerMission("Détruire l'Étoile Noire", ALDERAAN, X_WING, List.of(LUKE)));
+        }
+
+        @Test
+        void uneLimiteNulleOuNegativeEstRefusee() {
+            var e = assertThrows(IllegalArgumentException.class, () -> serviceAvecLimite(0));
+
+            assertEquals("La limite de missions en cours doit être positive : 0", e.getMessage());
         }
     }
 

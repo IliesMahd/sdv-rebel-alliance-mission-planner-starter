@@ -65,9 +65,11 @@ public class MissionController {
     }
 
     @GetMapping
-    @Operation(summary = "Lister les missions")
+    @Operation(summary = "Lister les missions", description = "Avec le nombre de missions en cours et la limite autorisée (R6).")
     public ListeMissionsResponse listerMissions() {
         return new ListeMissionsResponse(
-                missionService.consulterMissions().stream().map(MissionResponse::depuis).toList());
+                missionService.consulterMissions().stream().map(MissionResponse::depuis).toList(),
+                missionService.compterMissionsEnCours(),
+                missionService.limiteMissionsEnCours());
     }
 }

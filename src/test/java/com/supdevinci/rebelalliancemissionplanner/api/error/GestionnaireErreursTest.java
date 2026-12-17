@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.supdevinci.rebelalliancemissionplanner.api.controller.MissionController;
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.LimiteMissionsEnCoursException;
 import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
@@ -109,6 +110,17 @@ class GestionnaireErreursTest {
                         "Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Évacuer Hoth » (1)"));
 
         assertThat(sortie.getOut()).containsPattern("WARN .*Requête refusée \\(409\\) POST /v1/missions : Le vaisseau Millennium Falcon");
+    }
+
+    @Test
+    void laLimiteDeMissionsEnCoursRenvoie409AvecLaLimite() throws Exception {
+        creationEchoueAvec(new LimiteMissionsEnCoursException(4));
+
+        estUnProbleme(creer(), 409)
+                .andExpect(jsonPath("$.title").value("Limite de missions atteinte"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Limite atteinte : l'Alliance ne peut pas mener plus de 4 missions en cours à la fois"))
+                .andExpect(jsonPath("$.limite").value(4));
     }
 
     @Test

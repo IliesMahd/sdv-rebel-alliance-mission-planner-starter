@@ -103,8 +103,21 @@ class MissionControllerTest {
         mockMvc.perform(get("/v1/missions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.missions", hasSize(2)))
+                .andExpect(jsonPath("$.missions[0].statut").value("PLANIFIEE"))
                 .andExpect(jsonPath("$.missions[0].nom").value("Sauver Leia"))
                 .andExpect(jsonPath("$.missions[1].vaisseau.nom").value("X-wing"));
+    }
+
+    @Test
+    void laListeAvertitDuNombreDeMissionsEnCoursEtDeLaLimite() throws Exception {
+        when(missionService.consulterMissions()).thenReturn(List.of(SAUVER_LEIA_DETAILLEE));
+        when(missionService.compterMissionsEnCours()).thenReturn(1);
+        when(missionService.limiteMissionsEnCours()).thenReturn(4);
+
+        mockMvc.perform(get("/v1/missions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.missionsEnCours").value(1))
+                .andExpect(jsonPath("$.limiteMissionsEnCours").value(4));
     }
 
     @Test

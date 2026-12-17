@@ -5,10 +5,12 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.LimiteMissionsEnCoursException;
 import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
@@ -33,15 +35,22 @@ public class MissionService {
     private final PlaneteRepository planeteRepository;
     private final VaisseauRepository vaisseauRepository;
     private final PersonnageRepository personnageRepository;
+    private final int limiteMissionsEnCours;
 
+    // R6 : la limite vient de application.yml (mission-planner.missions.limite-en-cours) : elle se change sans recompiler.
     public MissionService(MissionRepository missionRepository,
                           PlaneteRepository planeteRepository,
                           VaisseauRepository vaisseauRepository,
-                          PersonnageRepository personnageRepository) {
+                          PersonnageRepository personnageRepository,
+                          @Value("${mission-planner.missions.limite-en-cours}") int limiteMissionsEnCours) {
+        if (limiteMissionsEnCours < 1) {
+            throw new IllegalArgumentException("La limite de missions en cours doit être positive : " + limiteMissionsEnCours);
+        }
         this.missionRepository = missionRepository;
         this.planeteRepository = planeteRepository;
         this.vaisseauRepository = vaisseauRepository;
         this.personnageRepository = personnageRepository;
+        this.limiteMissionsEnCours = limiteMissionsEnCours;
     }
 
     public Mission creerMission(String nom, int planeteId, int vaisseauId, List<Integer> equipageIds) {
@@ -58,6 +67,12 @@ public class MissionService {
         int tailleEquipage = mission.equipageIds().size();
         if (!vaisseau.peutEmbarquer(tailleEquipage)) {
             throw new EquipageTropNombreuxException(vaisseau, tailleEquipage);
+        }
+
+        // R6 : l'Alliance ne mène pas plus de missions en cours que sa limite. Vérifiée avant R3 : c'est la raison
+        // la plus globale (et, avec 4 vaisseaux au catalogue, R3 la masquerait toujours sinon).
+        if (compterMissionsEnCours() >= limiteMissionsEnCours) {
+            throw new LimiteMissionsEnCoursException(limiteMissionsEnCours);
         }
 
         // R3 : le vaisseau n'est pas déjà engagé sur une mission active (R5 : une mission terminée le libère).
@@ -99,6 +114,15 @@ public class MissionService {
         Mission terminee = missionRepository.update(mission.terminer());
         LOG.info("Mission {} « {} » terminée : vaisseau {} libéré", terminee.id(), terminee.nom(), terminee.vaisseauId());
         return terminee;
+    }
+
+    // R6 : les missions en cours sont les missions actives (non terminées).
+    public int compterMissionsEnCours() {
+        return (int) missionRepository.findAll().stream().filter(Mission::estActive).count();
+    }
+
+    public int limiteMissionsEnCours() {
+        return limiteMissionsEnCours;
     }
 
     public Mission trouverMission(long id) {

@@ -24,6 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.LimiteMissionsEnCoursException;
 import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
@@ -67,6 +68,15 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     @ExceptionHandler(MissionDejaTermineeException.class)
     public ProblemDetail missionDejaTerminee(MissionDejaTermineeException e, HttpServletRequest requete) {
         return probleme(requete, HttpStatus.CONFLICT, "Mission déjà terminée", e.getMessage());
+    }
+
+    // 409 : la limite de missions en cours est atteinte (R6). Comme R3, c'est l'état actuel qui bloque :
+    // la même demande passera quand une mission sera terminée. La limite est renvoyée dans un champ dédié.
+    @ExceptionHandler(LimiteMissionsEnCoursException.class)
+    public ProblemDetail limiteMissionsEnCours(LimiteMissionsEnCoursException e, HttpServletRequest requete) {
+        ProblemDetail probleme = probleme(requete, HttpStatus.CONFLICT, "Limite de missions atteinte", e.getMessage());
+        probleme.setProperty("limite", e.limite());
+        return probleme;
     }
 
     // 500 : filet de sécurité pour tout le reste, c'est-à-dire un bug. Le client reçoit un message neutre,

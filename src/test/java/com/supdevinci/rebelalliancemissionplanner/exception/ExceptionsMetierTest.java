@@ -54,6 +54,15 @@ class ExceptionsMetierTest {
     }
 
     @Test
+    void limiteMissionsEnCoursIndiqueLaLimite() {
+        var e = new LimiteMissionsEnCoursException(4);
+
+        assertEquals(4, e.limite());
+        assertEquals("Limite atteinte : l'Alliance ne peut pas mener plus de 4 missions en cours à la fois",
+                e.getMessage());
+    }
+
+    @Test
     void toutesLesErreursMetierPartagentLeMemeAncetre() {
         var missionEnCours = new Mission(3L, "Sauver Leia", 2, 10, List.of(13));
 
@@ -62,7 +71,8 @@ class ExceptionsMetierTest {
                 new ReferenceInconnueException("Vaisseau", 999),
                 new EquipageTropNombreuxException(xWing, 2),
                 new VaisseauDejaEngageException(faucon, missionEnCours),
-                new MissionDejaTermineeException(missionEnCours));
+                new MissionDejaTermineeException(missionEnCours),
+                new LimiteMissionsEnCoursException(4));
 
         erreurs.forEach(e -> assertInstanceOf(MissionPlannerException.class, e));
     }

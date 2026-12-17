@@ -5,6 +5,11 @@ spring:
 server:
   port: 8080
 
+# Règles métier configurables
+mission-planner:
+  missions:
+    limite-en-cours: 4   # R6 : nombre maximal de missions non terminées
+
 # Niveaux de log : INFO = jalons (mission créée), WARN = requête refusée, ERROR = bug.
 # Pour voir aussi le détail (DEBUG) de notre code sans toucher à ce fichier, variable d'environnement :
 #   LOGGING_LEVEL_COM_SUPDEVINCI_REBELALLIANCEMISSIONPLANNER=DEBUG
