@@ -1,0 +1,36 @@
+### Lister les vaisseaux
+GET http://localhost:8080/v1/vaisseaux
+
+### Lister les planètes
+GET http://localhost:8080/v1/planetes
+
+### Lister les personnages
+GET http://localhost:8080/v1/personnages
+
+### Créer une mission (201 + Location)
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{
+  "nom": "Sauver Leia",
+  "planeteId": 2,
+  "vaisseauId": 10,
+  "equipageIds": [13, 14]
+}
+
+### Consulter la mission créée
+GET http://localhost:8080/v1/missions/1
+
+### Lister les missions
+GET http://localhost:8080/v1/missions
+
+### Mission invalide : vaisseau déjà engagé (R3) — 500 tant que les erreurs ne sont pas traduites
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{
+  "nom": "Livrer des plans",
+  "planeteId": 3,
+  "vaisseauId": 10,
+  "equipageIds": [25]
+}
