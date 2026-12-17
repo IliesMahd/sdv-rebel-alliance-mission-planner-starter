@@ -1,4 +1,4 @@
-package com.supdevinci.rebelalliancemissionplanner.api;
+package com.supdevinci.rebelalliancemissionplanner.api.controller;
 
 import java.net.URI;
 
@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import com.supdevinci.rebelalliancemissionplanner.api.dto.CreationMissionRequest;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.ListeMissionsResponse;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.MissionResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.request.CreationMissionRequest;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.ListeMissionsResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.MissionResponse;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 import com.supdevinci.rebelalliancemissionplanner.service.MissionService;
 

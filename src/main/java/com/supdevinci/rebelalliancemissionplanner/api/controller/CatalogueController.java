@@ -1,15 +1,15 @@
-package com.supdevinci.rebelalliancemissionplanner.api;
+package com.supdevinci.rebelalliancemissionplanner.api.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.supdevinci.rebelalliancemissionplanner.api.dto.ListePersonnagesResponse;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.ListePlanetesResponse;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.ListeVaisseauxResponse;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.PersonnageResponse;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.PlaneteResponse;
-import com.supdevinci.rebelalliancemissionplanner.api.dto.VaisseauResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.ListePersonnagesResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.ListePlanetesResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.ListeVaisseauxResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.PersonnageResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.PlaneteResponse;
+import com.supdevinci.rebelalliancemissionplanner.api.dto.response.VaisseauResponse;
 import com.supdevinci.rebelalliancemissionplanner.service.CatalogueService;
 
 import io.swagger.v3.oas.annotations.Operation;

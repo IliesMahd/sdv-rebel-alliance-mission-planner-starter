@@ -1,4 +1,4 @@
-package com.supdevinci.rebelalliancemissionplanner.api.dto;
+package com.supdevinci.rebelalliancemissionplanner.api.dto.response;
 
 import com.supdevinci.rebelalliancemissionplanner.model.Vaisseau;
 

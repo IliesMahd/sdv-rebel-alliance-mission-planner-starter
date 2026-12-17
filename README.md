@@ -101,7 +101,8 @@ Le code est organisé en couches ; les dépendances vont toujours `api → servi
 | `exception` | Exceptions métier, toutes filles de `MissionPlannerException` |
 | `repository` | Contrats de stockage et implémentations en mémoire (catalogue en dur, missions) |
 | `service` | Règles métier : `MissionService` (R1, R2, R3), `CatalogueService` |
-| `api` | Contrôleurs REST et DTO : traduction HTTP ↔ métier, sans règle métier |
+| `api.controller` | Contrôleurs REST : traduction HTTP ↔ métier, sans règle métier |
+| `api.dto.request` / `api.dto.response` | Objets JSON reçus et renvoyés par l'API, distincts du modèle |
 | `config` | Configuration (documentation OpenAPI) |
 
 Les choix de conception sont expliqués dans [`NOTES.md`](NOTES.md).

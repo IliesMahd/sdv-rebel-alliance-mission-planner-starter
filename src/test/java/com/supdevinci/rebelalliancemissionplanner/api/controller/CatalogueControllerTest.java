@@ -1,4 +1,4 @@
-package com.supdevinci.rebelalliancemissionplanner.api;
+package com.supdevinci.rebelalliancemissionplanner.api.controller;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package com.supdevinci.rebelalliancemissionplanner.api.dto;
+package com.supdevinci.rebelalliancemissionplanner.api.dto.request;
 
 import java.util.List;
 
