@@ -91,6 +91,41 @@ curl http://localhost:8080/v1/missions
 {"missions":[{"id":1,"nom":"Sauver Leia","planete":{"id":2,"nom":"Alderaan"},"vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},"equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}]}
 ```
 
+### Erreurs
+
+Toutes les erreurs sont renvoyées au format standard **ProblemDetail** (RFC 9457), avec le type de contenu `application/problem+json` :
+
+```json
+{"type":"about:blank","title":"Vaisseau déjà engagé","status":409,"detail":"Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Sauver Leia » (1)","instance":"/v1/missions"}
+```
+
+| Situation | Code | `title` |
+|---|---|---|
+| Champ absent ou invalide (nom vide, équipage vide, identifiant nul ou négatif) | `400` | `Requête invalide` (+ champ `erreurs` par champ fautif) |
+| JSON illisible, identifiant non numérique (`/v1/missions/abc`) | `400` | `Requête invalide` |
+| Mission inexistante (`GET /v1/missions/99`) | `404` | `Élément introuvable` |
+| La mission désigne une planète, un vaisseau ou un personnage inexistant (R1) | `422` | `Référence inconnue` |
+| Équipage plus grand que la capacité du vaisseau (R2) | `422` | `Équipage trop nombreux` |
+| Vaisseau déjà engagé sur une autre mission (R3) | `409` | `Vaisseau déjà engagé` |
+| Erreur inattendue | `500` | `Erreur interne` (message neutre, détail dans les logs) |
+
+**Exemple : requête invalide**
+
+```bash
+curl -i -X POST http://localhost:8080/v1/missions \
+  -H "Content-Type: application/json" \
+  -d '{"nom":"","planeteId":2,"equipageIds":[]}'
+```
+
+```
+HTTP/1.1 400
+Content-Type: application/problem+json
+```
+
+```json
+{"detail":"La requête contient des champs invalides","instance":"/v1/missions","status":400,"title":"Requête invalide","erreurs":{"equipageIds":"L'équipage doit contenir au moins un personnage","nom":"Le nom de la mission est obligatoire","vaisseauId":"L'identifiant du vaisseau est obligatoire"}}
+```
+
 ## Architecture
 
 Le code est organisé en couches ; les dépendances vont toujours `api → service → repository`.
@@ -102,7 +137,8 @@ Le code est organisé en couches ; les dépendances vont toujours `api → servi
 | `repository` | Contrats de stockage et implémentations en mémoire (catalogue en dur, missions) |
 | `service` | Règles métier : `MissionService` (R1, R2, R3), `CatalogueService` |
 | `api.controller` | Contrôleurs REST : traduction HTTP ↔ métier, sans règle métier |
-| `api.dto.request` / `api.dto.response` | Objets JSON reçus et renvoyés par l'API, distincts du modèle |
+| `api.dto.request` / `api.dto.response` | Objets JSON reçus et renvoyés par l'API, distincts du modèle ; contraintes de validation sur les requêtes |
+| `api.error` | Gestionnaire d'erreurs centralisé (`@RestControllerAdvice`) : exceptions → codes HTTP et `ProblemDetail` |
 | `config` | Configuration (documentation OpenAPI) |
 
 Les choix de conception sont expliqués dans [`NOTES.md`](NOTES.md).

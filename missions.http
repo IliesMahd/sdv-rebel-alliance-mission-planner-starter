@@ -24,7 +24,7 @@ GET http://localhost:8080/v1/missions/1
 ### Lister les missions
 GET http://localhost:8080/v1/missions
 
-### Mission invalide : vaisseau déjà engagé (R3) — 500 tant que les erreurs ne sont pas traduites
+### Erreur 409 : vaisseau déjà engagé (R3), à lancer après la création ci-dessus
 POST http://localhost:8080/v1/missions
 Content-Type: application/json
 
@@ -34,3 +34,41 @@ Content-Type: application/json
   "vaisseauId": 10,
   "equipageIds": [25]
 }
+
+### Erreur 422 : équipage trop nombreux pour un X-wing (R2)
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{
+  "nom": "Escorte",
+  "planeteId": 3,
+  "vaisseauId": 12,
+  "equipageIds": [1, 9]
+}
+
+### Erreur 422 : planète inexistante (R1)
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{
+  "nom": "Exploration",
+  "planeteId": 999,
+  "vaisseauId": 17,
+  "equipageIds": [5]
+}
+
+### Erreur 400 : champs invalides (liste des champs fautifs dans "erreurs")
+POST http://localhost:8080/v1/missions
+Content-Type: application/json
+
+{
+  "nom": "",
+  "planeteId": 2,
+  "equipageIds": []
+}
+
+### Erreur 400 : identifiant non numérique
+GET http://localhost:8080/v1/missions/abc
+
+### Erreur 404 : mission inexistante
+GET http://localhost:8080/v1/missions/99
