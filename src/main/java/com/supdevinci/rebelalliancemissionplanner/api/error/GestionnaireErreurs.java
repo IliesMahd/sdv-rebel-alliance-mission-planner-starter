@@ -24,6 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 
@@ -60,6 +61,12 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     @ExceptionHandler(VaisseauDejaEngageException.class)
     public ProblemDetail vaisseauDejaEngage(VaisseauDejaEngageException e, HttpServletRequest requete) {
         return probleme(requete, HttpStatus.CONFLICT, "Vaisseau déjà engagé", e.getMessage());
+    }
+
+    // 409 : la mission est déjà dans l'état terminé (R5).
+    @ExceptionHandler(MissionDejaTermineeException.class)
+    public ProblemDetail missionDejaTerminee(MissionDejaTermineeException e, HttpServletRequest requete) {
+        return probleme(requete, HttpStatus.CONFLICT, "Mission déjà terminée", e.getMessage());
     }
 
     // 500 : filet de sécurité pour tout le reste, c'est-à-dire un bug. Le client reçoit un message neutre,

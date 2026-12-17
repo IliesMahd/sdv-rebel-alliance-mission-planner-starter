@@ -49,6 +49,14 @@ public class MissionController {
         return ResponseEntity.created(adresse).body(MissionResponse.depuis(missionService.detailler(creee)));
     }
 
+    // R5 : terminer est une action (POST sur une sous-ressource), pas une modification libre du statut.
+    @PostMapping("/{id}/terminer")
+    @Operation(summary = "Terminer une mission", description = "Libère son vaisseau. Une mission terminée ne peut plus l'être (409).")
+    public MissionResponse terminerMission(
+            @PathVariable @Positive(message = "L'identifiant de la mission doit être un entier positif") long id) {
+        return MissionResponse.depuis(missionService.detailler(missionService.terminerMission(id)));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consulter une mission", description = "Avec les noms de la planète, du vaisseau et de l'équipage.")
     public MissionResponse consulterMission(

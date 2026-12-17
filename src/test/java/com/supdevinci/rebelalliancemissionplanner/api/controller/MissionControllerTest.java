@@ -62,9 +62,24 @@ class MissionControllerTest {
                 .andExpect(header().string("Location", "http://localhost/v1/missions/1"))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.nom").value("Sauver Leia"))
+                .andExpect(jsonPath("$.statut").value("PLANIFIEE"))
                 .andExpect(jsonPath("$.planete.nom").value("Alderaan"))
                 .andExpect(jsonPath("$.vaisseau.nom").value("Millennium Falcon"))
                 .andExpect(jsonPath("$.equipage[1].nom").value("Han Solo"));
+    }
+
+    @Test
+    void terminerUneMissionRenvoie200AvecLaMissionTerminee() throws Exception {
+        Mission terminee = SAUVER_LEIA.terminer();
+        when(missionService.terminerMission(1)).thenReturn(terminee);
+        when(missionService.detailler(terminee)).thenReturn(new MissionDetaillee(terminee,
+                SAUVER_LEIA_DETAILLEE.planete(), SAUVER_LEIA_DETAILLEE.vaisseau(), SAUVER_LEIA_DETAILLEE.equipage()));
+
+        mockMvc.perform(post("/v1/missions/1/terminer"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.statut").value("TERMINEE"))
+                .andExpect(jsonPath("$.vaisseau.nom").value("Millennium Falcon"));
     }
 
     @Test

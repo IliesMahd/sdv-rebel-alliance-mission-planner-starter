@@ -33,7 +33,7 @@ class DtoTest {
     void uneMissionEstPresenteeAvecLesNomsDuCatalogue() {
         MissionResponse response = MissionResponse.depuis(new MissionDetaillee(mission, alderaan, faucon, List.of(chewbacca, han)));
 
-        assertEquals(new MissionResponse(1L, "Sauver Leia",
+        assertEquals(new MissionResponse(1L, "Sauver Leia", "PLANIFIEE",
                         new PlaneteResponse(2, "Alderaan"),
                         new VaisseauResponse(10, "Millennium Falcon", 6),
                         List.of(new PersonnageResponse(13, "Chewbacca"), new PersonnageResponse(14, "Han Solo"))),
@@ -45,7 +45,7 @@ class DtoTest {
         MissionResponse response = MissionResponse.depuis(new MissionDetaillee(mission, alderaan, faucon, List.of(chewbacca, han)));
 
         assertEquals("""
-                {"id":1,"nom":"Sauver Leia",\
+                {"id":1,"nom":"Sauver Leia","statut":"PLANIFIEE",\
                 "planete":{"id":2,"nom":"Alderaan"},\
                 "vaisseau":{"id":10,"nom":"Millennium Falcon","capacitePassagers":6},\
                 "equipage":[{"id":13,"nom":"Chewbacca"},{"id":14,"nom":"Han Solo"}]}""",

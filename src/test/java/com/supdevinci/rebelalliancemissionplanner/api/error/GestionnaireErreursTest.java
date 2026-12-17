@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.supdevinci.rebelalliancemissionplanner.api.controller.MissionController;
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
+import com.supdevinci.rebelalliancemissionplanner.exception.MissionDejaTermineeException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ReferenceInconnueException;
 import com.supdevinci.rebelalliancemissionplanner.exception.VaisseauDejaEngageException;
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
@@ -108,6 +109,25 @@ class GestionnaireErreursTest {
                         "Le vaisseau Millennium Falcon (10) est déjà engagé sur la mission « Évacuer Hoth » (1)"));
 
         assertThat(sortie.getOut()).containsPattern("WARN .*Requête refusée \\(409\\) POST /v1/missions : Le vaisseau Millennium Falcon");
+    }
+
+    @Test
+    void terminerUneMissionDejaTermineeRenvoie409() throws Exception {
+        when(missionService.terminerMission(1))
+                .thenThrow(new MissionDejaTermineeException(new Mission(1L, "Sauver Leia", 2, 10, List.of(13))));
+
+        estUnProbleme(mockMvc.perform(post("/v1/missions/1/terminer")), 409)
+                .andExpect(jsonPath("$.title").value("Mission déjà terminée"))
+                .andExpect(jsonPath("$.detail").value("La mission « Sauver Leia » (1) est déjà terminée"))
+                .andExpect(jsonPath("$.instance").value("/v1/missions/1/terminer"));
+    }
+
+    @Test
+    void terminerUneMissionInconnueRenvoie404() throws Exception {
+        when(missionService.terminerMission(99)).thenThrow(new ElementIntrouvableException("Mission", 99));
+
+        estUnProbleme(mockMvc.perform(post("/v1/missions/99/terminer")), 404)
+                .andExpect(jsonPath("$.detail").value("Mission introuvable : aucun élément avec l'identifiant 99"));
     }
 
     @Test
