@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Il vérifie l'assemblage des couches ; le détail de chaque couche est testé ailleurs, plus vite.
 // Le stockage en mémoire vit dans le contexte Spring, partagé entre les tests : chaque scénario repart
 // d'un contexte neuf (AFTER_EACH_TEST_METHOD) pour ne pas hériter des missions du précédent.
-@SpringBootTest
+// Stockage en mémoire : un test n'écrit jamais dans le vrai fichier des missions (le stockage fichier a ses propres tests).
+@SpringBootTest(properties = "mission-planner.missions.stockage=memoire")
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class MissionScenarioTest {

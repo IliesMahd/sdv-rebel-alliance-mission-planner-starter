@@ -5,12 +5,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 import com.supdevinci.rebelalliancemissionplanner.model.Mission;
 
 // Stockage en mémoire : les missions disparaissent au redémarrage de l'application.
+// Choisi par configuration (mission-planner.missions.stockage: memoire), et par défaut si la propriété est absente.
 @Repository
+@ConditionalOnProperty(name = "mission-planner.missions.stockage", havingValue = "memoire", matchIfMissing = true)
 public class MissionRepositoryInMemory implements MissionRepository {
 
     // LinkedHashMap : accès direct par identifiant, et findAll() conserve l'ordre de création.

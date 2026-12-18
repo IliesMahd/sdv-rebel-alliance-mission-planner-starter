@@ -34,3 +34,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Données de l'application (stockage fichier des missions) ###
+donnees/
