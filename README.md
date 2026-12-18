@@ -25,8 +25,44 @@ L'application écoute sur `http://localhost:8080`.
 | Propriété (`application.yml`) | Défaut | Rôle |
 |---|---|---|
 | `mission-planner.missions.limite-en-cours` | `4` | Nombre maximal de missions en cours, c'est-à-dire non terminées (R6) |
+| `mission-planner.missions.stockage` | `fichier` | Stockage des missions : `fichier` (conservées entre deux lancements) ou `memoire` (perdues à l'arrêt) |
+| `mission-planner.missions.fichier` | `donnees/missions.json` | Chemin du fichier des missions, relatif au dossier de lancement (mode `fichier`) |
 
-Une propriété se surcharge sans recompiler par une variable d'environnement, par exemple `MISSION_PLANNER_MISSIONS_LIMITE_EN_COURS=6`.
+Une propriété se surcharge sans recompiler par une variable d'environnement, par exemple `MISSION_PLANNER_MISSIONS_LIMITE_EN_COURS=6` ou `MISSION_PLANNER_MISSIONS_STOCKAGE=memoire`.
+
+### Stockage des missions
+
+Le catalogue (vaisseaux, planètes, personnages) reste en mémoire. Les missions sont stockées selon `mission-planner.missions.stockage` :
+
+- **`fichier`** : les missions sont enregistrées dans un fichier JSON et retrouvées au lancement suivant, avec leur statut (un vaisseau engagé avant un redémarrage l'est toujours après). Au premier lancement, le fichier n'existe pas : l'application démarre sans mission, puis crée le fichier et son dossier à la première mission enregistrée.
+- **`memoire`** : les missions disparaissent à l'arrêt de l'application.
+
+Le choix se fait uniquement par configuration : les règles métier et les contrôleurs ne dépendent que de l'interface `MissionRepository`. Le dossier `donnees/` n'est pas versionné (`.gitignore`).
+
+**Format du fichier** : un objet qui contient la liste des missions, dans l'ordre de création.
+
+```json
+{
+  "missions" : [ {
+    "id" : 1,
+    "nom" : "Sauver Leia",
+    "planeteId" : 2,
+    "vaisseauId" : 10,
+    "equipageIds" : [ 13, 14 ],
+    "statut" : "PLANIFIEE"
+  } ]
+}
+```
+
+| Champ | Type | Rôle |
+|---|---|---|
+| `id` | entier | Identifiant de la mission ; au lancement, les nouveaux identifiants reprennent après le plus grand du fichier |
+| `nom` | texte | Nom de la mission (non vide) |
+| `planeteId`, `vaisseauId` | entier | Identifiants dans le catalogue |
+| `equipageIds` | liste d'entiers | Identifiants des personnages de l'équipage (au moins un) |
+| `statut` | `PLANIFIEE` ou `TERMINEE` | Cycle de vie de la mission (R5) |
+
+Le fichier est lu une fois au démarrage, puis réécrit en entier à chaque mission créée ou terminée.
 
 ## API REST
 
@@ -178,9 +214,11 @@ Les tests suivent la pyramide : beaucoup de tests rapides en bas, très peu de t
 
 | Niveau | Outil | Ce qui est vérifié | Classes |
 |---|---|---|---|
-| Unitaire | JUnit seul | règles métier, invariants, stockage, JSON des DTO, messages d'erreur | `MissionTest`, `VaisseauTest`, `MissionServiceTest`, `CatalogueServiceTest`, `MissionRepositoryInMemoryTest`, `ExceptionsMetierTest`, `DtoTest` |
+| Unitaire | JUnit seul | règles métier, invariants, stockage (en mémoire, et fichier dans un dossier temporaire `@TempDir`), JSON des DTO, messages d'erreur | `MissionTest`, `VaisseauTest`, `MissionServiceTest`, `CatalogueServiceTest`, `MissionRepositoryInMemoryTest`, `MissionRepositoryFichierTest`, `ExceptionsMetierTest`, `DtoTest` |
 | Tranche web | `@WebMvcTest` + MockMvc + `@MockitoBean` | URL, JSON, codes HTTP, erreurs et validation, avec un service simulé | `MissionControllerTest`, `CatalogueControllerTest`, `GestionnaireErreursTest`, `ValidationRequetesTest` |
-| Intégration | `@SpringBootTest` + MockMvc | l'assemblage de toutes les couches, la documentation OpenAPI | `MissionScenarioTest`, `OpenApiDocumentationTest` |
+| Intégration | `@SpringBootTest` + MockMvc, ou application démarrée puis redémarrée | l'assemblage de toutes les couches, la documentation OpenAPI, le choix du stockage par configuration et les missions conservées après un redémarrage | `MissionScenarioTest`, `OpenApiDocumentationTest`, `StockageParConfigurationTest` |
+
+Aucun test n'écrit dans le vrai fichier des missions : les tests `@SpringBootTest` utilisent le stockage en mémoire, et ceux du stockage fichier travaillent dans un dossier temporaire.
 
 ## Architecture
 
@@ -190,7 +228,7 @@ Le code est organisé en couches ; les dépendances vont toujours `api → servi
 |---|---|
 | `model` | Données métier (`record`) et leurs invariants : `Mission` (et son `StatutMission`), `Vaisseau`, `Planete`, `Personnage` |
 | `exception` | Exceptions métier, toutes filles de `MissionPlannerException` |
-| `repository` | Contrats de stockage et implémentations en mémoire (catalogue en dur, missions) |
+| `repository` | Contrats de stockage et implémentations : catalogue en dur, missions en mémoire ou dans un fichier JSON (choisi par configuration) |
 | `service` | Règles métier : `MissionService` (R1, R2, R3, R5, R6), `CatalogueService` |
 | `api.controller` | Contrôleurs REST : traduction HTTP ↔ métier, sans règle métier |
 | `api.dto.request` / `api.dto.response` | Objets JSON reçus et renvoyés par l'API, distincts du modèle ; contraintes de validation sur les requêtes |
