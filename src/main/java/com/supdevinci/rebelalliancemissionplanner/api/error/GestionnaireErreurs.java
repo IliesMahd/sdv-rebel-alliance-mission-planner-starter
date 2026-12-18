@@ -22,6 +22,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.supdevinci.rebelalliancemissionplanner.exception.CatalogueIndisponibleException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
 import com.supdevinci.rebelalliancemissionplanner.exception.LimiteMissionsEnCoursException;
@@ -77,6 +78,16 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         ProblemDetail probleme = probleme(requete, HttpStatus.CONFLICT, "Limite de missions atteinte", e.getMessage());
         probleme.setProperty("limite", e.limite());
         return probleme;
+    }
+
+    // 503 : une source extérieure (SWAPI) est injoignable ou trop lente. Ce n'est ni la faute du client, ni un bug :
+    // la même requête passera quand la source répondra. Le client reçoit un message neutre, sans l'adresse de la source ;
+    // la cause d'origine (avec cette adresse) part uniquement dans les logs.
+    @ExceptionHandler(CatalogueIndisponibleException.class)
+    public ProblemDetail catalogueIndisponible(CatalogueIndisponibleException e, HttpServletRequest requete) {
+        LOG.warn("Service indisponible (503) {} {} : {} Cause : {}", requete.getMethod(), requete.getRequestURI(),
+                e.getMessage(), e.getCause() == null ? "inconnue" : e.getCause().getMessage());
+        return probleme(requete, HttpStatus.SERVICE_UNAVAILABLE, "Service indisponible", e.getMessage());
     }
 
     // 500 : filet de sécurité pour tout le reste, c'est-à-dire un bug. Le client reçoit un message neutre,

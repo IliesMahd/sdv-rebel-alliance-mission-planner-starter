@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class ExceptionsMetierTest {
 
@@ -75,5 +76,16 @@ class ExceptionsMetierTest {
                 new LimiteMissionsEnCoursException(4));
 
         erreurs.forEach(e -> assertInstanceOf(MissionPlannerException.class, e));
+    }
+
+    @Test
+    void catalogueIndisponibleConserveLaCauseAvecUnMessageNeutre() {
+        var cause = new IllegalStateException("https://swapi.dev/api/starships/10/ : Read timed out");
+
+        var e = new CatalogueIndisponibleException("vaisseaux", cause);
+
+        assertEquals("Le catalogue des vaisseaux est momentanément indisponible, réessayez plus tard", e.getMessage());
+        assertSame(cause, e.getCause());
+        assertInstanceOf(MissionPlannerException.class, e);
     }
 }

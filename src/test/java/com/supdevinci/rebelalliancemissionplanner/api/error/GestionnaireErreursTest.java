@@ -12,8 +12,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.client.ResourceAccessException;
 
 import com.supdevinci.rebelalliancemissionplanner.api.controller.MissionController;
+import com.supdevinci.rebelalliancemissionplanner.exception.CatalogueIndisponibleException;
 import com.supdevinci.rebelalliancemissionplanner.exception.ElementIntrouvableException;
 import com.supdevinci.rebelalliancemissionplanner.exception.EquipageTropNombreuxException;
 import com.supdevinci.rebelalliancemissionplanner.exception.LimiteMissionsEnCoursException;
@@ -140,6 +142,23 @@ class GestionnaireErreursTest {
 
         estUnProbleme(mockMvc.perform(post("/v1/missions/99/terminer")), 404)
                 .andExpect(jsonPath("$.detail").value("Mission introuvable : aucun élément avec l'identifiant 99"));
+    }
+
+    // SWAPI injoignable : 503, message neutre pour le client ; l'adresse de SWAPI n'apparaît que dans les logs.
+    @Test
+    void unCatalogueIndisponibleRenvoie503SansDivulguerLAdresseDeSwapi(CapturedOutput sortie) throws Exception {
+        creationEchoueAvec(new CatalogueIndisponibleException("vaisseaux",
+                new ResourceAccessException("I/O error on GET request for \"https://swapi.dev/api/starships/10/\": Read timed out")));
+
+        estUnProbleme(creer(), 503)
+                .andExpect(jsonPath("$.title").value("Service indisponible"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Le catalogue des vaisseaux est momentanément indisponible, réessayez plus tard"))
+                .andExpect(content().string(not(containsString("swapi.dev"))));
+
+        assertThat(sortie.getOut())
+                .containsPattern("WARN .*Service indisponible \\(503\\) POST /v1/missions")
+                .contains("https://swapi.dev/api/starships/10/");
     }
 
     @Test
